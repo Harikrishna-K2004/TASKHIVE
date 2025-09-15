@@ -1,0 +1,95 @@
+package com.auth_service.auth_service.service;
+
+import com.auth_service.auth_service.dto.*;
+import com.auth_service.auth_service.entity.Role;
+import com.auth_service.auth_service.entity.User;
+import com.auth_service.auth_service.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClient;
+
+import java.util.Objects;
+
+@Service
+@RequiredArgsConstructor
+public class AuthService {
+
+    @Autowired
+    private final UserRepository repo;
+
+    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10) ;
+
+    @Autowired
+    private WebClient.Builder webClientBuilder;
+
+    public AuthResponse register(RegisterRequest request) {
+        if (repo.existsByEmail(request.getEmail())) {
+            throw new IllegalArgumentException("Email already in use");
+        }
+
+        User user = User.builder()
+                .username(request.getUserName())
+                .email(request.getEmail())
+                .password(passwordEncoder.encode(request.getPassword()))
+                .role(Role.valueOf(request.getRole()))
+                .build();
+
+        repo.save(user);
+
+        // Build a lightweight UserDetails for token
+        String token = webClientBuilder.build()
+                .post()
+                .uri("http://api-gateway/token/generate")
+                .bodyValue(new TokenRequestDto(request.getEmail(), request.getRole()))
+                .retrieve()
+                .bodyToMono(String.class)
+                .block();
+
+        if(Objects.equals(request.getRole(), "MEMBER")){
+            webClientBuilder.build()
+                    .post()
+                    .uri("http://member-service/member")
+                    .bodyValue(new UserDto(request.getUserName(), request.getEmail()))
+                    .retrieve()
+                    .bodyToMono(Void.class)
+                    .block();
+        }
+        else if(Objects.equals(request.getRole(), "MANAGER")){
+            webClientBuilder.build()
+                    .post()
+                    .uri("http://manager-service/manager")
+                    .bodyValue(new UserDto(request.getUserName(), request.getEmail()))
+                    .retrieve()
+                    .bodyToMono(Void.class)
+                    .block();
+        }
+
+        return new AuthResponse(token , request.getRole());
+    }
+
+    public AuthResponse login(LoginRequest request) {
+        var user = repo.findByEmail(request.getEmail()).orElseThrow(() -> new RuntimeException("Invalid request, Please register first!"));
+        // Build a lightweight UserDetails for token
+        String token = webClientBuilder.build()
+                .post()
+                .uri("http://api-gateway/token/generate")
+                .bodyValue(new TokenRequestDto(request.getEmail(), user.getRole().toString()))
+                .retrieve()
+                .bodyToMono(String.class)
+                .block();
+        return new AuthResponse(token , user.getRole().toString());
+    }
+
+    public UserResponse getUserByEmail(String email){
+        User user = repo.findByEmail(email).orElseThrow(() -> new RuntimeException("Invalid User!")) ;
+        UserResponse response = new UserResponse() ;
+        response.setEmail(user.getEmail());
+        response.setPassword(user.getPassword());
+        response.setRole(user.getRole().toString());
+        return response ;
+    }
+}
+
+
