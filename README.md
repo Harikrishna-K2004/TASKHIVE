@@ -1,6 +1,5 @@
 TaskHive
-TaskHive is a project management platform designed to simplify collaboration between managers and team members.
-It enables task tracking, role-based dashboards, secure access with JWT, and automated notifications, built with a Next.js frontend and a Spring Boot microservices backend.
+TaskHive is a project management platform designed to simplify collaboration between managers and team members. It enables task tracking, role-based dashboards, secure access with JWT, and automated notifications, built with a Next.js frontend and a Spring Boot microservices backend.
 
 
 Features
@@ -11,6 +10,6 @@ Automatic scheduling for alerts and session cleanup
 Service discovery and load balancing with Eureka
 
 Tech Stack
-Frontend: Next.js, React, AuthContext
+Frontend: Next.js, React, Typescript, tailwind
 Backend: Spring Boot Microservices, Spring Security, JWT, SMTP, Scheduler, Eureka Server
 
