@@ -14,4 +14,6 @@ public interface ManagerService {
     void addProject(String managerEmail , Long projectId) ;
     void removeProject(String managerEmail , Long projectId) ;
     void notifyManagers(List<String> receivers, String subject, String message) ;
+    void clearAllNotification(String email) ;
+    void clearNotificationById(String email , Long id) ;
 }

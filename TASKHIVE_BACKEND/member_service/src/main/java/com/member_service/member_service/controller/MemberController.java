@@ -84,4 +84,16 @@ public class MemberController {
         }
         return ResponseEntity.ok().build();
     }
+
+    @DeleteMapping("/clear-all-notification")
+    public ResponseEntity<String> deleteNotification(@RequestBody EmailRequestDto request){
+        memberService.clearAllNotification(request.getEmail());
+        return new ResponseEntity<>("Cleared All Notification" , HttpStatus.OK) ;
+    }
+
+    @DeleteMapping("/clear-notification")
+    public ResponseEntity<String> deleteNotificationById(@RequestBody DeleteNotificationDto request){
+        memberService.clearNotificationById(request.getEmail() , request.getId());
+        return new ResponseEntity<>("Cleared Notification" , HttpStatus.OK) ;
+    }
 }

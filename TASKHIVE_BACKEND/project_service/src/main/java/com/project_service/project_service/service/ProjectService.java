@@ -25,4 +25,5 @@ public interface ProjectService{
     List<String> getAllMembersOfAProject(Long projectId) ;
     Map<Long , MemberTaskProgress> getTasksStatus(Long projectId , String memberEmail) ;
     Project editProject(EditProjectDto dto);
+    void updateProjectStatus(Long projectId, Long completedTaskCount) ;
 }

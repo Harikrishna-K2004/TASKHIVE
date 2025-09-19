@@ -43,6 +43,7 @@ export function CreateProjectDialog({ isOpen, onClose, onSubmit }: CreateProject
 
     try {
       const managerEmail = localStorage.getItem('email') || '';
+      const managerUserName = localStorage.getItem('userName') || '';
 
       const projectData = {
         projectName: title,
@@ -51,11 +52,11 @@ export function CreateProjectDialog({ isOpen, onClose, onSubmit }: CreateProject
         startDate: new Date().toISOString(),
         status: 'PENDING',
         manager: managerEmail,
+        managerUserName: managerUserName,
         members: [],
         tasks: [],
       };
 
-      // allow parent to return a promise (for API call)
       await onSubmit(projectData);
       toast.success('Project created');
       resetForm();

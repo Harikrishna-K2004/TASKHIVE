@@ -38,7 +38,7 @@ public class AuthService {
 
         repo.save(user);
 
-        // Build a lightweight UserDetails for token
+        // Generate token
         String token = webClientBuilder.build()
                 .post()
                 .uri("http://api-gateway/token/generate")
@@ -47,7 +47,8 @@ public class AuthService {
                 .bodyToMono(String.class)
                 .block();
 
-        if(Objects.equals(request.getRole(), "MEMBER")){
+        // Call respective microservices
+        if (Objects.equals(request.getRole(), "MEMBER")) {
             webClientBuilder.build()
                     .post()
                     .uri("http://member-service/member")
@@ -55,8 +56,7 @@ public class AuthService {
                     .retrieve()
                     .bodyToMono(Void.class)
                     .block();
-        }
-        else if(Objects.equals(request.getRole(), "MANAGER")){
+        } else if (Objects.equals(request.getRole(), "MANAGER")) {
             webClientBuilder.build()
                     .post()
                     .uri("http://manager-service/manager")
@@ -66,11 +66,26 @@ public class AuthService {
                     .block();
         }
 
-        return new AuthResponse(token , request.getRole());
+        // ✅ Add user to chat-service
+        webClientBuilder.build()
+                .post()
+                .uri("http://chat-service/chat/user")
+                .bodyValue(new ChatUserDto(request.getUserName(), request.getEmail()))
+                .retrieve()
+                .bodyToMono(Void.class)
+                .block();
+
+        return new AuthResponse(token, request.getRole());
     }
+
 
     public AuthResponse login(LoginRequest request) {
         var user = repo.findByEmail(request.getEmail()).orElseThrow(() -> new RuntimeException("Invalid request, Please register first!"));
+
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new RuntimeException("Invalid credentials!");
+        }
+
         // Build a lightweight UserDetails for token
         String token = webClientBuilder.build()
                 .post()

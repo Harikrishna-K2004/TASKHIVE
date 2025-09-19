@@ -1,9 +1,6 @@
 package com.project_service.project_service.service;
 
-import com.project_service.project_service.dto.AddMemberDto;
-import com.project_service.project_service.dto.EditProjectDto;
-import com.project_service.project_service.dto.ProjectDto;
-import com.project_service.project_service.dto.RemoveProjectFromMembersDto;
+import com.project_service.project_service.dto.*;
 import com.project_service.project_service.entity.*;
 import com.project_service.project_service.repository.ProjectRepository;
 import jakarta.ws.rs.NotFoundException;
@@ -15,6 +12,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 
@@ -24,6 +22,9 @@ public class ProjectServiceImplementation implements ProjectService{
 
     @Autowired
     private ProjectRepository projectRepository ;
+
+    @Autowired
+    private TaskService taskService ;
 
     @Autowired
     private WebClient.Builder webClientBuilder;
@@ -83,6 +84,7 @@ public class ProjectServiceImplementation implements ProjectService{
             project.setCompletedTaskCount(count - 1);
         }
         else if(count == newTask.size()) project.setStatus(ProjectStatus.COMPLETED);
+        taskService.deleteTask(taskId);
         projectRepository.save(project) ;
     }
 
@@ -217,16 +219,20 @@ public class ProjectServiceImplementation implements ProjectService{
                 );
                 MemberTaskProgress memberProgress = task.getMemberProgress().get(memberEmail);
                 TaskStatus oldStatus = memberProgress.getStatus();
-                boolean wasTaskCompletedBefore = task.getMemberProgress().values()
-                        .stream()
-                        .allMatch(p -> p.getStatus() == TaskStatus.COMPLETED);
+
+                int completedCount = 0;
+                int inProgressCount = 0;
+                for (MemberTaskProgress p : task.getMemberProgress().values()) {
+                    switch (p.getStatus()) {
+                        case COMPLETED -> completedCount++;
+                        case IN_PROGRESS -> inProgressCount++;
+                    }
+                }
+                boolean wasTaskCompletedBefore = completedCount == task.getMemberProgress().size();
+                boolean isTaskCompletedAfter = inProgressCount  >= project.getMembers().size() - 1 ;
 
                 memberProgress.setStatus(newStatus);
                 memberProgress.setUpdatedAt(LocalDateTime.now());
-
-                boolean isTaskCompletedAfter = task.getMemberProgress().values()
-                        .stream()
-                        .allMatch(p -> p.getStatus() == TaskStatus.COMPLETED);
 
                 if (wasTaskCompletedBefore && !isTaskCompletedAfter) {
                     Long current = project.getCompletedTaskCount() == null ? 0L : project.getCompletedTaskCount();
@@ -242,19 +248,54 @@ public class ProjectServiceImplementation implements ProjectService{
 
                 if (isTaskCompletedAfter) {
                     task.setStatus(TaskStatus.COMPLETED);
+                    task.setRemindedBeforeDeadline(true);
+                    task.setRemindedAfterDeadline(true);
                     task.setCompletedTime(LocalDateTime.now());
+
+                    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a");
+                    NotificationRequestDto dto = new NotificationRequestDto(
+                            project.getMembers(),
+                            "Task Completed",
+                            "The task \"" + task.getTaskName() + "\" in project \"" + project.getProjectName() +
+                                    "\" has been marked as completed on " + LocalDateTime.now().format(formatter) + "."
+                    );
+
+                    webClientBuilder.build()
+                            .post()
+                            .uri("http://member-service/member/send-notification")
+                            .bodyValue(dto)
+                            .retrieve()
+                            .toBodilessEntity()
+                            .block();
+
+                    dto.setReceivers(Collections.singletonList(project.getManager()));
+
+                    webClientBuilder.build()
+                            .post()
+                            .uri("http://manager-service/manager/send-notification")
+                            .bodyValue(dto)
+                            .retrieve()
+                            .toBodilessEntity()
+                            .block();
+
                 } else if (task.getMemberProgress().values().stream()
                         .anyMatch(p -> p.getStatus() == TaskStatus.IN_PROGRESS)) {
                     task.setStatus(TaskStatus.IN_PROGRESS);
+                    task.setRemindedBeforeDeadline(false);
+                    task.setRemindedAfterDeadline(false);
                     task.setCompletedTime(null);
                 } else {
                     task.setStatus(TaskStatus.PENDING);
+                    task.setRemindedBeforeDeadline(false);
+                    task.setRemindedAfterDeadline(false);
                     task.setCompletedTime(null);
                 }
 
                 break;
             }
         }
+        if(project.getCompletedTaskCount() < 0) project.setCompletedTaskCount(0L);
+        if(project.getCompletedTaskCount() > project.getTasks().size()) project.setCompletedTaskCount((long)project.getTasks().size());
         project.setTasks(tasks);
         return projectRepository.save(project);
     }
@@ -267,6 +308,34 @@ public class ProjectServiceImplementation implements ProjectService{
         if (project.getTasks() != null && project.getTasks().size() == project.getCompletedTaskCount()) {
             project.setStatus(ProjectStatus.COMPLETED);
             project.setCompletedDate(LocalDateTime.now());
+
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a");
+            NotificationRequestDto dto = new NotificationRequestDto(
+                    project.getMembers(),
+                    "Project Completed",
+                    "The project \"" + project.getProjectName() + "\" has been successfully completed on "
+                            + LocalDateTime.now().format(formatter) + ".\n\n"
+                            + "Congratulations to the entire team for completing this project!"
+            );
+            webClientBuilder.build()
+                    .post()
+                    .uri("http://member-service/member/send-notification")
+                    .bodyValue(dto)
+                    .retrieve()
+                    .toBodilessEntity()
+                    .block();
+
+            dto.setReceivers(Collections.singletonList(project.getManager()));
+
+            webClientBuilder.build()
+                    .post()
+                    .uri("http://manager-service/manager/send-notification")
+                    .bodyValue(dto)
+                    .retrieve()
+                    .toBodilessEntity()
+                    .block();
+
+
         } else {
             project.setStatus(ProjectStatus.IN_PROGRESS);
             project.setCompletedDate(null);

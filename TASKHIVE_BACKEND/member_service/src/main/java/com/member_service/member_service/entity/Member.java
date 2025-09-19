@@ -1,8 +1,10 @@
 package com.member_service.member_service.entity;
 
-import com.member_service.member_service.dto.NotificationDto;
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,8 +41,8 @@ public class Member {
 
     private List<Long> projects = new ArrayList<>();
 
-    @ElementCollection
-    private List<NotificationDto> notifications = new ArrayList<>();
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Notification> notifications = new ArrayList<>();
 
 }
 

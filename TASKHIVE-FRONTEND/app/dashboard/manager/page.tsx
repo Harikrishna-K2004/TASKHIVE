@@ -23,7 +23,7 @@ import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { CreateProjectDialog } from '@/components/dashboard/CreateProjectDialog';
 import EditProjectModal from '@/components/dashboard/EditProjectModal';
 import { NotificationPanel } from '@/components/dashboard/NotificationPanel';
-import { PageLoader } from '@/components/ui/loading-spinner';
+import LoadingSpinner from '@/components/ui/loading-spinner';
 import API from '@/lib/utils/axiosConfig';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -74,6 +74,7 @@ export default function ProjectsListPage() {
       const response = await API.post("/manager/email", { email }, { headers: { Authorization: `Bearer ${token}` } });
       setProfile(response.data);
       localStorage.setItem("userProfile", JSON.stringify(response.data));
+      localStorage.setItem("userName", JSON.stringify(response.data.username));
       setNotifications(response.data.notifications || []);
     } catch (err) {
       console.error("Failed to fetch profile:", err);
@@ -105,6 +106,7 @@ export default function ProjectsListPage() {
         endDate: projectData.endDate,
         status: projectData.status,
         manager: projectData.manager,
+        managerUserName: projectData.managerUserName,
         members: [],
         completedTaskCount: 0,
         tasks: [],
@@ -169,7 +171,7 @@ export default function ProjectsListPage() {
     toast.success("Project updated");
   };
 
-  if (loading) return <PageLoader />;
+  if (loading) return <LoadingSpinner />;
 
   const currentProjects = projects.filter(p => p.status !== 'COMPLETED');
   const completedProjects = projects.filter(p => p.status === 'COMPLETED');

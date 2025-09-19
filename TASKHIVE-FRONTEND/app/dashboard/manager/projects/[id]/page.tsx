@@ -13,7 +13,7 @@ import { Calendar, Users, Clock, CheckCircle, Circle, Trash2, Plus, UserMinus, U
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import MemberListModal from'@/components/dashboard/MemberListModal';
 import API from '@/lib/utils/axiosConfig';
-import { PageLoader } from '@/components/ui/loading-spinner';
+import LoadingSpinner from '@/components/ui/loading-spinner';
 import { toast } from 'sonner';
 
 type Task = {
@@ -98,50 +98,6 @@ export default function ProjectDetails() {
   const doRefresh = () => setRefreshKey(k => k + 1);
 
   // ----------------------- Task CRUD -----------------------
-  const handleAddTask = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (!taskForm.taskName) return alert("Task name is required");
-
-    try {
-      const token = localStorage.getItem("jwt");
-      const finalDeadline = `${taskForm.deadline}T23:59:59`;
-      const payload = {
-        projectId: id,
-        task: {
-          ...taskForm,
-          deadline: finalDeadline
-        }
-      };
-      console.log(token);
-      const res = await API.post("/project/add-task", payload, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (res.data?.id && !res.data.projectName) {
-        setProject((p: any) => ({
-          ...p,
-          tasks: [...(p?.tasks || []), res.data],
-        }));
-      } else {
-        setProject(res.data);
-      }
-
-      setTaskForm({
-        taskName: "",
-        description: "",
-        deadline: "",
-        status: "PENDING",
-        stepNumber: 1,
-      });
-      setShowAddTask(false);
-      toast.success("Task added successfully!");
-    } catch (err) {
-      console.error("Add task failed:", err);
-      alert("Failed to add task");
-    }
-  };
-
-
   const handleStartEditTask = (task: Task & { id?: string }) => {
     setEditingTaskId(task.id || null);
     const onlyDate = task.deadline ? task.deadline.split("T")[0] : "";
@@ -198,7 +154,7 @@ export default function ProjectDetails() {
     });
   }, [project]);
 
-  if (loading) return <PageLoader />;
+  if (loading) return <LoadingSpinner />;
   if (!project) return (
     <div className="p-6">
       <p className="text-red-600">Project not found.</p>

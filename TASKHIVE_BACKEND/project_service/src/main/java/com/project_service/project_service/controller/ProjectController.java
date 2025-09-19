@@ -5,6 +5,7 @@ import com.project_service.project_service.dto.*;
 import com.project_service.project_service.entity.MemberTaskProgress;
 import com.project_service.project_service.entity.Project;
 import com.project_service.project_service.service.ProjectService;
+import com.project_service.project_service.service.TaskService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +21,10 @@ public class ProjectController {
 
     @Autowired
     private ProjectService projectService ;
+
+
+    @Autowired
+    private TaskService taskService;
 
     @PostMapping("")
     public ResponseEntity<Project> addProject(@RequestBody Project project){
@@ -72,7 +77,7 @@ public class ProjectController {
 
     @PutMapping("/edit-task")
     public ResponseEntity<Project> editTask(@RequestBody EditTaskDto dto){
-        Project project = projectService.editTask(dto.getTaskId() , dto.getProjectId() , dto.getNewTask()) ;
+        Project project = taskService.editTask(dto.getTaskId() , dto.getProjectId() , dto.getNewTask()) ;
         return new ResponseEntity<>(project , HttpStatus.OK) ;
     }
 

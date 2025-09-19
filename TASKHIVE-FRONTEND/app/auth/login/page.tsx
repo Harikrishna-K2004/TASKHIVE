@@ -9,9 +9,9 @@ import { Card, CardHeader, CardContent, CardFooter } from '@/components/ui/card'
 import { Target, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useAuth } from "@/lib/context/AuthContext";
 import API from '@/lib/utils/axiosConfig';
+import { toast } from 'sonner';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -33,14 +33,17 @@ export default function LoginPage() {
       const { token, role } = response.data;
       localStorage.setItem("jwt", token);
       localStorage.setItem("email" , formData.email) ;
+  
       await login(token, formData.email);
       if (role === "MANAGER") {
         router.push("/dashboard/manager");
       } else {
         router.push("/dashboard/team-member");
       }
+      toast.success("Login successful!");
     } catch (error) {
       console.error("Login failed:", error);
+      toast.error("Login failed. Please check your credentials and try again.");
     } finally {
       setIsLoading(false);
     }
@@ -114,7 +117,7 @@ export default function LoginPage() {
                 className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 transition-all duration-200"
                 disabled={isLoading}
               >
-                {isLoading ? <LoadingSpinner /> : 'Sign In'}
+                Sign In
               </Button>
             </form>
           </CardContent>

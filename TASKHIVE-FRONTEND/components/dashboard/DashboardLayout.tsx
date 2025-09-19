@@ -25,8 +25,7 @@ interface DashboardLayoutProps {
 export function DashboardLayout({ children, onNotificationClick }: DashboardLayoutProps) {
   const router = useRouter();
   const { isLoggedIn, user, role, logout } = useAuth();
-
-  console.log(role) ;
+  const username = localStorage.getItem("username") || "";
 
   const handleLogout = () => {
     logout();
@@ -101,16 +100,16 @@ export function DashboardLayout({ children, onNotificationClick }: DashboardLayo
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  
+
                   <DropdownMenuItem asChild>
-  <Link
-    href={role === "MANAGER" ? "/dashboard/manager" : "/dashboard/team-member"}
-    className="flex items-center"
-  >
-    <User className="mr-2 h-4 w-4" />
-    <span>Profile</span>
-  </Link>
-</DropdownMenuItem>
+                    <Link
+                      href={role === "MANAGER" ? "/dashboard/manager" : "/dashboard/team-member"}
+                      className="flex items-center"
+                    >
+                      <User className="mr-2 h-4 w-4" />
+                      <span>Profile</span>
+                    </Link>
+                  </DropdownMenuItem>
 
                   <DropdownMenuItem onClick={handleLogout} className="text-black-600 focus:text-red-600">
                     <LogOut className="mr-2 h-4 w-4" />

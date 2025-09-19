@@ -1,10 +1,10 @@
 package com.manager_service.manager_service.service;
 
 
-import com.manager_service.manager_service.dto.NotificationDto;
 import com.manager_service.manager_service.dto.ProjectDto;
 import com.manager_service.manager_service.dto.UserDto;
 import com.manager_service.manager_service.entity.Manager;
+import com.manager_service.manager_service.entity.Notification;
 import com.manager_service.manager_service.repository.ManagerRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.SimpleMailMessage;
@@ -94,8 +94,33 @@ public class ManagerServiceImplimentation implements ManagerService {
                 manager.setNotifications(new ArrayList<>());
             }
 
-            manager.getNotifications().add(new NotificationDto(subject, message, LocalDateTime.now()));
+            Notification notification = new Notification() ;
+            notification.setSubject(subject);
+            notification.setMessage(message);
+            notification.setTime(LocalDateTime.now());
+
+            manager.getNotifications().add(notification);
             managerRepository.save(manager);
         }
+    }
+
+    @Override
+    public void clearAllNotification(String email) {
+        Manager manager = managerRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("No user found with email : " + email));
+        manager.setNotifications(new ArrayList<>());
+        managerRepository.save(manager) ;
+    }
+
+    @Override
+    @Transactional
+    public void clearNotificationById(String email, Long id) {
+        Manager manager = managerRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("No user found with email : " + email));
+        Notification toRemove = manager.getNotifications().stream()
+                .filter(n -> n.getId().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Notification not found with id : " + id));
+
+        manager.getNotifications().remove(toRemove);
+        managerRepository.save(manager);
     }
 }

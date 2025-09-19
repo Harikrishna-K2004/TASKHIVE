@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Bell, Target, Calendar, Clock, CheckCircle, AlertCircle, Play, Pause, Users } from 'lucide-react';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { NotificationPanel } from '@/components/dashboard/NotificationPanel';
-import { PageLoader } from '@/components/ui/loading-spinner';
+import LoadingSpinner from '@/components/ui/loading-spinner';
 import UpdateSkill from '@/components/dashboard/UpdateSkill';
 import Link from 'next/link';
 import API from '@/lib/utils/axiosConfig';
@@ -96,6 +96,7 @@ export default function TeamMemberDashboard() {
       setProfile(data);
       setNotifications(data.notifications);
       localStorage.setItem("userProfile", JSON.stringify(data));
+      localStorage.setItem("userName" , data.username); ;
       console.log("Member profile data:", data);
 
     } catch (error) {
@@ -130,7 +131,7 @@ export default function TeamMemberDashboard() {
     }
   };
 
-  if (loading) return <PageLoader />;
+  if (loading) return <LoadingSpinner />;
 
   const currentProjects = projects.filter(p => p.status !== 'COMPLETED');
   const completedProjects = projects.filter(p => p.status === 'COMPLETED');
@@ -233,6 +234,12 @@ export default function TeamMemberDashboard() {
                         <p className="text-gray-600 text-sm">
                           {project.description.split(" ").slice(0, 20).join(" ")}...
                         </p>
+                        <div className="text-sm text-gray-500 mt-1">
+                          Managed by:{' '}
+                          <span className="font-medium text-gray-700">
+                            {project.managerUserName || '—'}
+                          </span>
+                        </div>
                         <div className="flex items-center justify-between text-sm text-gray-500">
                           <div className="flex items-center space-x-1">
                             <Calendar className="w-4 h-4" />

@@ -1,6 +1,5 @@
 package com.manager_service.manager_service.entity;
 
-import com.manager_service.manager_service.dto.NotificationDto;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -35,7 +34,7 @@ public class Manager {
     private String profileImageUrl;
     private List<Long> projects = new ArrayList<>();
 
-    @ElementCollection
-    private List<NotificationDto> notifications = new ArrayList<>();
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Notification> notifications = new ArrayList<>();
 
 }
