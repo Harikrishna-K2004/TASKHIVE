@@ -3,11 +3,14 @@ package com.auth_service.auth_service.controller;
 import com.auth_service.auth_service.dto.*;
 import com.auth_service.auth_service.service.AuthService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/auth")
@@ -26,9 +29,16 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request));
     }
 
+
     @PostMapping("/email")
-    public UserResponse getUserByEmail(@RequestBody EmailRequestDto dto){
-        return authService.getUserByEmail(dto.getEmail()) ;
+    public ResponseEntity<?> getUserByEmail(@RequestBody EmailRequestDto dto){
+        try {
+            UserResponse user = authService.getUserByEmail(dto.getEmail());
+            return ResponseEntity.ok(user);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", e.getMessage(), "email", dto.getEmail()));
+        }
     }
 }
 

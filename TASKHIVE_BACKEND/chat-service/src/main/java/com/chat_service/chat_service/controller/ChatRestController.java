@@ -1,5 +1,6 @@
 package com.chat_service.chat_service.controller;
 
+import com.chat_service.chat_service.dto.ChatUserDto;
 import com.chat_service.chat_service.entity.ChatMessage;
 import com.chat_service.chat_service.entity.ChatUser;
 import com.chat_service.chat_service.service.ChatService;
@@ -16,8 +17,9 @@ public class ChatRestController {
     private ChatService chatService;
 
     @PostMapping("/register")
-    public ChatUser registerUser(@RequestBody ChatUser user) {
-        return chatService.registerUser(user.getEmail(), user.getName());
+    public ChatUser registerUser(@RequestBody ChatUserDto user) {
+        System.out.println("##################3 -> " + user.getEmail() + " " + user.getUsername());
+        return chatService.registerUser(user.getEmail(), user.getUsername());
     }
 
     @GetMapping("/history")

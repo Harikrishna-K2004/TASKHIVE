@@ -3,9 +3,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-// -----------------------------
-// Types
-// -----------------------------
 type UserProfile = {
   username?: string;
   email?: string;
@@ -18,11 +15,9 @@ type AuthContextType = {
   role: string | null;
   login: (token: string) => void;
   logout: () => void;
+  setToken: (token: string) => void; // Add this method
 };
 
-// -----------------------------
-// JWT decode helper (no lib)
-// -----------------------------
 function decodeJWT(token: string): any {
   try {
     const payload = token.split(".")[1];
@@ -34,9 +29,6 @@ function decodeJWT(token: string): any {
   }
 }
 
-// -----------------------------
-// Context
-// -----------------------------
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
@@ -47,8 +39,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const login = (token: string) => {
     localStorage.setItem("jwt", token);
-
     const decoded = decodeJWT(token);
+    
     if (decoded) {
       const userProfile: UserProfile = {
         username: decoded.username ?? decoded.sub ?? "",
@@ -63,6 +55,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  // Add this method for SSO callback
+  const setToken = (token: string) => {
+    localStorage.setItem("jwt", token);
+    const decoded = decodeJWT(token);
+    
+    if (decoded) {
+      setRole(decoded.role ?? null);
+      setIsLoggedIn(true);
+    }
+  };
+
   const logout = () => {
     localStorage.removeItem("jwt");
     localStorage.removeItem("userProfile");
@@ -72,36 +75,26 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     router.push("/");
   };
 
-  // Restore session on reload
   useEffect(() => {
     const token = localStorage.getItem("jwt");
     const savedProfile = localStorage.getItem("userProfile");
 
     if (token) {
       const decoded = decodeJWT(token);
-
       if (decoded && decoded.exp * 1000 > Date.now()) {
-        // still valid
         setIsLoggedIn(true);
         setRole(decoded.role ?? null);
-
         if (savedProfile) {
           setUser(JSON.parse(savedProfile));
-        } else {
-          setUser({
-            username: decoded.username ?? decoded.sub ?? "",
-            email: decoded.email ?? "",
-            role: decoded.role ?? "",
-          });
         }
       } else {
-        logout(); // expired
+        logout();
       }
     }
   }, []);
 
   return (
-    <AuthContext.Provider value={{ isLoggedIn, user, role, login, logout }}>
+    <AuthContext.Provider value={{ isLoggedIn, user, role, login, logout, setToken }}>
       {children}
     </AuthContext.Provider>
   );

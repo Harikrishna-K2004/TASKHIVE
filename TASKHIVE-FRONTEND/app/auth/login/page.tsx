@@ -7,16 +7,23 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardContent, CardFooter } from '@/components/ui/card';
 import { Target, Eye, EyeOff } from 'lucide-react';
+import Google from "@/public/assets/Google.png" ;
+import Github from "@/public/assets/Github.jpg" ;
+import Image from "next/image";
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from "@/lib/context/AuthContext";
 import API from '@/lib/utils/axiosConfig';
 import { toast } from 'sonner';
+import LoadingSpinner from '@/components/ui/loading-spinner';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://localhost:8000';
 
 export default function LoginPage() {
   const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isSsoLoading, setIsSsoLoading] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -32,22 +39,44 @@ export default function LoginPage() {
 
       const { token, role } = response.data;
       localStorage.setItem("jwt", token);
-      localStorage.setItem("email" , formData.email) ;
-  
-      await login(token, formData.email);
+      
+      // Use your AuthContext's login method
+      login(token);
+      
       if (role === "MANAGER") {
         router.push("/dashboard/manager");
       } else {
         router.push("/dashboard/team-member");
       }
       toast.success("Login successful!");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Login failed:", error);
-      toast.error("Login failed. Please check your credentials and try again.");
+      toast.error(error?.response?.data?.message || "Login failed. Please check your credentials and try again.");
     } finally {
       setIsLoading(false);
     }
   };
+
+  const handleStartSso = (provider: 'google' | 'github') => {
+    setIsSsoLoading(true);
+    
+    // Store current form data in case user wants to return
+    if (formData.email) {
+      localStorage.setItem('login_email', formData.email);
+    }
+    
+    const url = `${API_BASE}/auth/oauth2/authorization/${provider}`;
+    console.log('Redirecting to SSO:', url);
+    window.location.href = url;
+  };
+
+  // Pre-fill email from localStorage if available
+  useState(() => {
+    const savedEmail = localStorage.getItem('login_email');
+    if (savedEmail) {
+      setFormData(prev => ({ ...prev, email: savedEmail }));
+    }
+  });
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-blue-50 to-purple-50 flex items-center justify-center p-4">
@@ -69,13 +98,13 @@ export default function LoginPage() {
           </Link>
         </div>
 
-        <Card className="glass-effect border-white/20">
+        <Card className="glass-effect border-white/20 shadow-xl">
           <CardHeader className="space-y-1 text-center">
             <h1 className="text-2xl font-bold text-gray-900">Welcome back</h1>
             <p className="text-gray-600">Sign in to your TaskHive account</p>
           </CardHeader>
           
-          <CardContent>
+          <CardContent className="space-y-4">
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
@@ -117,20 +146,73 @@ export default function LoginPage() {
                 className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 transition-all duration-200"
                 disabled={isLoading}
               >
-                Sign In
+                {isLoading ? <LoadingSpinner message="Signing in..." /> : 'Sign In'}
               </Button>
             </form>
+
+            {/* SSO Section */}
+            <div className="relative my-6">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-gray-300"></div>
+              </div>
+              <div className="relative flex justify-center text-sm">
+                <span className="px-2 bg-white text-gray-500">Or continue with</span>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <Button
+                type="button"
+                onClick={() => handleStartSso('google')}
+                variant="outline"
+                className="flex-1 flex items-center justify-center gap-2"
+              >
+                <Image
+                  src={Google}
+                  alt="Google"
+                  width={20}
+                  height={20}
+                  className="rounded-sm"
+                />
+                Google
+              </Button>
+
+              <Button
+                type="button"
+                onClick={() => handleStartSso('github')}
+                variant="outline"
+                className="flex-1 flex items-center justify-center gap-2"
+              >
+                <Image
+                  src={Github}
+                  alt="GitHub"
+                  width={20}
+                  height={20}
+                  className="rounded-sm"
+                />
+                GitHub
+              </Button>
+            </div>
           </CardContent>
           
-          <CardFooter className="justify-center">
-            <p className="text-gray-600">
+          <CardFooter className="justify-center border-t pt-6">
+            <p className="text-gray-600 text-center">
               Don't have an account?{' '}
-              <Link href="/auth/register" className="text-blue-600 hover:text-blue-700 font-medium transition-colors">
+              <Link 
+                href="/auth/register" 
+                className="text-blue-600 hover:text-blue-700 font-medium transition-colors"
+              >
                 Sign up
               </Link>
             </p>
           </CardFooter>
         </Card>
+
+        {/* Security Note */}
+        <div className="text-center mt-6">
+          <p className="text-sm text-gray-500">
+            Secure authentication • Your data is protected
+          </p>
+        </div>
       </motion.div>
     </div>
   );

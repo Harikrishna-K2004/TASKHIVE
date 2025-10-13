@@ -40,7 +40,7 @@ public class SecurityConfig {
                     return config;
                 }))
                 .authorizeExchange(auth -> auth
-//                        .pathMatchers("/auth/**").permitAll()
+                       .pathMatchers("/auth/**", "/oauth2/**", "/login/oauth2/**", "/token/**").permitAll()
                         .pathMatchers("/member/**", "/manager/**", "/project/**").authenticated()
                         .anyExchange().permitAll()
                 )

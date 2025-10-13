@@ -44,7 +44,7 @@ export default function ChatPanel({
 
   const resolvedEmail =
     currentUserEmail ||
-    (typeof window !== 'undefined' && localStorage.getItem('authEmail')) ||
+    (typeof window !== 'undefined' && localStorage.getItem('email')) ||
     null;
 
   const resolveToken = () => {
@@ -65,6 +65,7 @@ export default function ChatPanel({
     if (!isOpen || !peerEmail || !resolvedEmail) return;
 
     const token = resolveToken();
+    console.log(resolvedEmail , " " , peerEmail);
     const gatewayUrl = 'http://localhost:8000';
     const url = `${gatewayUrl}/chat/history?user1=${encodeURIComponent(
       resolvedEmail
