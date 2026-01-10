@@ -16,6 +16,7 @@ import { useAuth } from "@/lib/context/AuthContext";
 import API from '@/lib/utils/axiosConfig';
 import { toast } from 'sonner';
 import LoadingSpinner from '@/components/ui/loading-spinner';
+import ResetPasswordDialog from '@/components/ui/reset-password-dialog';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://localhost:8000';
 
@@ -24,6 +25,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isSsoLoading, setIsSsoLoading] = useState(false);
+  const [showResetDialog, setShowResetDialog] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -205,6 +207,14 @@ export default function LoginPage() {
               </Link>
             </p>
           </CardFooter>
+          <p className="text-blue-600 hover:text-blue-700 font-small transition-colors text-center mt-[-20px] mb-4">
+            <p
+              className="text-blue-600 hover:text-blue-700 cursor-pointer text-center mt-[-20px] mb-4"
+              onClick={() => setShowResetDialog(true)}
+            >
+              Forgot password?
+            </p>
+          </p>
         </Card>
 
         {/* Security Note */}
@@ -214,6 +224,10 @@ export default function LoginPage() {
           </p>
         </div>
       </motion.div>
+      <ResetPasswordDialog
+        open={showResetDialog}
+        onClose={() => setShowResetDialog(false)}
+      />
     </div>
   );
 }

@@ -138,8 +138,7 @@ public class MemberServiceImplication implements MemberService {
     public void clearAllNotification(String email) {
         Member member = memberRepository.findByEmail(email).orElseThrow(
                 () -> new RuntimeException("User not found with email : " + email)) ;
-        member.setNotifications(new ArrayList<>());
-        memberRepository.save(member) ;
+        member.getNotifications().clear();
     }
 
     @Override
