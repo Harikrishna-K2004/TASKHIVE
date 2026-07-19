@@ -1,0 +1,77 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Eureka Server",
+            "request": "launch",
+            "mainClass": "com.eureka_server.eureka_server.EurekaServerApplication",
+            "projectName": "eureka_server"
+        },
+        {
+            "type": "java",
+            "name": "API Gateway",
+            "request": "launch",
+            "mainClass": "com.api_gateway.api_gateway.ApiGatewayApplication",
+            "projectName": "api_gateway"
+        },
+        {
+            "type": "java",
+            "name": "Auth Service",
+            "request": "launch",
+            "mainClass": "com.auth_service.auth_service.AuthServiceApplication",
+            "projectName": "auth-service"
+        },
+        {
+            "type": "java",
+            "name": "Member Service",
+            "request": "launch",
+            "mainClass": "com.member_service.member_service.MemberServiceApplication",
+            "projectName": "member_service"
+        },
+        {
+            "type": "java",
+            "name": "Manager Service",
+            "request": "launch",
+            "mainClass": "com.manager_service.manager_service.ManagerServiceApplication",
+            "projectName": "manager_service"
+        },
+        {
+            "type": "java",
+            "name": "Project Service",
+            "request": "launch",
+            "mainClass": "com.project_service.project_service.ProjectServiceApplication",
+            "projectName": "project_service"
+        },
+        {
+            "type": "java",
+            "name": "Chat Service",
+            "request": "launch",
+            "mainClass": "com.chat_service.chat_service.ChatServiceApplication",
+            "projectName": "chat-service"
+        },
+        {
+            "type": "java",
+            "name": "Email Service",
+            "request": "launch",
+            "mainClass": "com.email_service.email_service.EmailServiceApplication",
+            "projectName": "email-service"
+        }
+    ],
+    "compounds": [
+        {
+            "name": "🚀 TaskHive Backend",
+            "configurations": [
+                "Eureka Server",
+                "API Gateway",
+                "Auth Service",
+                "Member Service",
+                "Manager Service",
+                "Project Service",
+                "Chat Service",
+                "Email Service"
+            ],
+            "stopAll": true
+        }
+    ]
+}
