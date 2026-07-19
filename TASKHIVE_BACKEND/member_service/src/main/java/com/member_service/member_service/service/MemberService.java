@@ -17,4 +17,6 @@ public interface MemberService {
     void notifyMembers(List<String> receivers, String subject, String message) ;
     List<String> getCurrentSkills(String email) ;
     Member addSkills(String memberEmail , List<String> skills) ;
+    void clearAllNotification(String email) ;
+    void clearNotificationById(String email , Long id) ;
 }

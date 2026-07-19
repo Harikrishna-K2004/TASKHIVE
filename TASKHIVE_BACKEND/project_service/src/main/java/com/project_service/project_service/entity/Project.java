@@ -35,6 +35,7 @@ public class Project {
     private ProjectStatus status; // COMPLETED, PENDING, IN_PROGRESS
 
     private String manager;
+    private String managerUserName;
 
     @ElementCollection
     private List<String> members = new ArrayList<>();

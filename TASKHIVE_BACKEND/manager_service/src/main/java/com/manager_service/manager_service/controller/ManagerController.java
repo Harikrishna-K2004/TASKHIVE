@@ -60,4 +60,16 @@ public class ManagerController {
         managerService.notifyManagers(dto.getReceivers(), dto.getSubject(), dto.getMessage());
         return ResponseEntity.ok().build();
     }
+
+    @DeleteMapping("/clear-all-notification")
+    public ResponseEntity<String> deleteNotification(@RequestBody EmailRequestDto request){
+        managerService.clearAllNotification(request.getEmail());
+        return new ResponseEntity<>("Cleared All Notification" , HttpStatus.OK) ;
+    }
+
+    @DeleteMapping("/clear-notification")
+    public ResponseEntity<String> deleteNotificationById(@RequestBody DeleteNotificationDto request){
+        managerService.clearNotificationById(request.getEmail() , request.getId());
+        return new ResponseEntity<>("Cleared Notification" , HttpStatus.OK) ;
+    }
 }

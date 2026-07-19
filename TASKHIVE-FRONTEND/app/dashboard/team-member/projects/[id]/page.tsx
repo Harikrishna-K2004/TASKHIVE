@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState , useMemo } from 'react';
+import React, { useEffect, useState , useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
@@ -9,13 +9,14 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { NotificationPanel } from '@/components/dashboard/NotificationPanel';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Users, Clock, CheckCircle, Circle, Trash2, Plus, UserMinus, UserPlus, ChevronLeft, Edit3 } from 'lucide-react';
+import { Calendar, Users, Clock, CheckCircle, Circle, Trash2, Plus, UserMinus, UserPlus, ChevronLeft, Edit3,MessageSquare } from 'lucide-react';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import MemberListModal from '@/components/dashboard/MemberListModal';
 import API from '@/lib/utils/axiosConfig';
-import { PageLoader } from '@/components/ui/loading-spinner';
+import LoadingSpinner from '@/components/ui/loading-spinner';
 import { toast } from 'sonner';
 import TaskMembersStatusModal from '@/components/dashboard/TaskMembersStatusModal';
+import ChatPanel from '@/components/dashboard/ChatPanel';
 
 export default function ProjectDetails() {
     const { id } = useParams();
@@ -27,10 +28,17 @@ export default function ProjectDetails() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [profile, setProfile] = useState<any>(null);
     const [refreshKey, setRefreshKey] = useState(0);
-
-    // modal for per-task members status
+    const [chatOpen, setChatOpen] = useState(false);
+    const [chatPeer, setChatPeer] = useState<string | null>(null);
+    const currentUserEmail = localStorage.getItem("email");
     const [modalTask, setModalTask] = useState<any | null>(null);
     const [showMembersModal, setShowMembersModal] = useState(false);
+    const [updatingTaskId, setUpdatingTaskId] = useState<number | null>(null);
+
+
+    const getAuthToken = useCallback(() => {
+        return typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      }, []);
 
     useEffect(() => {
         const stored = localStorage.getItem("userProfile");
@@ -43,7 +51,6 @@ export default function ProjectDetails() {
         if (id && profile?.email) fetchProject();
     }, [id, refreshKey, profile]);
 
-    // also allow fetch if only id changes
     useEffect(() => {
         if (id) fetchProject();
     }, [id, refreshKey]);
@@ -70,8 +77,6 @@ export default function ProjectDetails() {
         try {
             setLoading(true);
             const token = localStorage.getItem('jwt');
-
-            // fetch project
             const res = await API.post(
                 '/project/id',
                 { id },
@@ -85,7 +90,6 @@ export default function ProjectDetails() {
 
             let proj = res.data;
 
-            // If we have a profile (logged-in user), fetch per-task user status (member-specific)
             if (profile?.email) {
                 const statusRes = await API.post(
                     '/project/get-tasks-status',
@@ -97,30 +101,22 @@ export default function ProjectDetails() {
                         },
                     }
                 );
-
-                // statusRes.data is expected as: { "<taskId>": { status: "COMPLETED", updatedAt: "..." }, ... }
                 const statusMap: Record<string, { status?: string; updatedAt?: string } | null> = statusRes.data || {};
-
-                // annotate tasks with member-specific info:
                 proj.tasks = (proj.tasks || []).map((task: any) => {
                     const key = String(task.id);
                     const serverEntry = statusMap[key] || null;
-
-                    // prefer serverEntry, fallback to task.memberProgress[profile.email], then fallback to task.status
                     const fromTaskMemberProgress = task?.memberProgress?.[profile.email];
                     const userStatus = serverEntry?.status || fromTaskMemberProgress?.status || task?.status || 'PENDING';
                     const userUpdatedAt = serverEntry?.updatedAt || fromTaskMemberProgress?.updatedAt || null;
 
-                    // keep original memberProgress map as-is for full-members modal, but also attach user-centric fields
                     return {
                         ...task,
-                        status: userStatus,           // keep UI consistent with member's view (you can change this if you prefer global task status)
+                        status: userStatus,       
                         userStatus,
                         userUpdatedAt,
                     };
                 });
 
-                // compute completed count from statusMap
                 const completedCount = Object.values(statusMap).filter(v => v && v.status === 'COMPLETED').length;
                 setTaskCompletedCount(completedCount);
             }
@@ -146,10 +142,10 @@ export default function ProjectDetails() {
     }, [project?.tasks]);
 
     if (!project) {
-        return <div>Loading...</div>;
+        return <LoadingSpinner />;
     }
 
-    if (loading) return <PageLoader />;
+    if (loading) return <LoadingSpinner />;
     if (!project) return (
         <div className="p-6">
             <p className="text-red-600">Project not found.</p>
@@ -163,13 +159,54 @@ export default function ProjectDetails() {
             onNotificationClick={() => setShowNotifications(true)}
         >
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="space-y-6">
-                <div className="flex items-center justify-between gap-4 sticky top-0 z-50 bg-white border-b p-4">
-                    <div className="flex items-center gap-3">
-                        <Button variant="ghost" onClick={() => router.push('/dashboard/team-member')}>
-                            <ChevronLeft className="w-4 h-4 mr-1" /> Back
-                        </Button>
-                        <h1 className="text-2xl font-bold">{project.projectName}</h1>
-                        <Badge className="ml-2">{project.status}</Badge>
+                <div className="sticky top-0 z-50 bg-white border-b">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 items-start sm:items-center gap-3 py-4">
+                            {/* LEFT: Back + Title + Badge + Manager (manager under title) */}
+                            <div className="flex items-start sm:items-center gap-4">
+                                <Button
+                                    variant="ghost"
+                                    onClick={() => router.push('/dashboard/team-member')}
+                                    className="p-0"
+                                    aria-label="Back to projects"
+                                >
+                                    <ChevronLeft className="w-4 h-4 mr-1" />
+                                </Button>
+
+                                <div className="flex flex-col">
+                                    <div className="flex items-center gap-3">
+                                        <h1 className="text-2xl font-semibold leading-tight">
+                                            {project.projectName}
+                                        </h1>
+                                        <Badge>{project.status}</Badge>
+                                    </div>
+
+                                    <div className="text-sm text-gray-500 mt-1">
+                                        Managed by:{' '}
+                                        <span className="font-medium text-gray-700">
+                                            {project.managerUserName || project.manager || project.managerEmail || '—'}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="flex items-center justify-end">
+                                {currentUserEmail && project.manager && project.manager !== currentUserEmail && (
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => {
+                                            setChatPeer(project.manager);
+                                            setChatOpen(true);
+                                        }}
+                                        aria-label={`Message manager ${project.manager}`}
+                                    >
+                                        <MessageSquare className="w-4 h-4 mr-2" />
+                                        <span className="hidden sm:inline">Message Manager</span>
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -268,23 +305,26 @@ export default function ProjectDetails() {
                                             <div className="flex flex-col md:items-end gap-2">
                                                 <div className="flex items-center gap-3">
                                                     <select
-                                                        value={task.userStatus || task.status}
+                                                        value={task.status}
                                                         onChange={async (e) => {
                                                             const newStatus = e.target.value;
                                                             const token = localStorage.getItem('jwt');
-
                                                             const nowISO = new Date().toISOString();
+
+                                                            // set spinner for this task
+                                                            setUpdatingTaskId(task.id);
+
+                                                            // Optimistic UI update
                                                             setProject((p: any) => ({
                                                                 ...p,
                                                                 tasks: p.tasks.map((t: any) => {
                                                                     if (t.id === task.id) {
-                                                                        // ensure memberProgress map exists
                                                                         const mp = { ...(t.memberProgress || {}) };
                                                                         mp[profile?.email] = { status: newStatus, updatedAt: nowISO };
 
                                                                         return {
                                                                             ...t,
-                                                                            status: newStatus,          // reflect the user's own view
+                                                                            status: newStatus,
                                                                             userStatus: newStatus,
                                                                             userUpdatedAt: nowISO,
                                                                             memberProgress: mp
@@ -304,21 +344,21 @@ export default function ProjectDetails() {
                                                                         status: newStatus
                                                                     },
                                                                     {
-                                                                        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+                                                                        headers: { Authorization: `Bearer ${token}` }
                                                                     }
                                                                 );
 
                                                                 toast.success(`Task marked as ${newStatus}`);
-                                                                // optionally refresh counts / project
                                                                 doRefresh();
                                                             } catch (err) {
                                                                 console.error('Failed to update status', err);
                                                                 toast.error('Failed to update task status');
-
-                                                                // revert on error - fetch fresh project
-                                                                fetchProject();
+                                                                fetchProject(); // revert
+                                                            } finally {
+                                                                setUpdatingTaskId(null); // remove spinner
                                                             }
                                                         }}
+
                                                         className={`mt-2 md:mt-0 rounded-md border px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-black-500`}
                                                     >
                                                         <option value="PENDING">PENDING</option>
@@ -371,6 +411,19 @@ export default function ProjectDetails() {
                 task={modalTask}
                 projectMembers={project?.members}
             />
+
+            <ChatPanel
+                isOpen={chatOpen}
+                onClose={() => {
+                    setChatOpen(false);
+                    setChatPeer(null);
+                }}
+                currentUserEmail={currentUserEmail || ''}
+                getAuthToken={getAuthToken}
+                initialPeerEmail={chatPeer || undefined}
+                wsUrl="http://localhost:8084/ws-chat"
+            />
+            {updatingTaskId && <LoadingSpinner message="Updating task..." />}
         </DashboardLayout>
     );
 }

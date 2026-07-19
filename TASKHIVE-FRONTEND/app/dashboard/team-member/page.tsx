@@ -9,10 +9,21 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Bell, Target, Calendar, Clock, CheckCircle, AlertCircle, Play, Pause, Users } from 'lucide-react';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { NotificationPanel } from '@/components/dashboard/NotificationPanel';
-import { PageLoader } from '@/components/ui/loading-spinner';
+import LoadingSpinner from '@/components/ui/loading-spinner';
 import UpdateSkill from '@/components/dashboard/UpdateSkill';
 import Link from 'next/link';
 import API from '@/lib/utils/axiosConfig';
+
+function decodeJWT(token: string): any {
+  try {
+    const payload = token.split(".")[1];
+    const decoded = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+    return JSON.parse(decoded);
+  } catch (e) {
+    console.error("Invalid JWT:", e);
+    return null;
+  }
+}
 
 export default function TeamMemberDashboard() {
   const [loading, setLoading] = useState(true);
@@ -63,9 +74,17 @@ export default function TeamMemberDashboard() {
 
 
   useEffect(() => {
-    const storedEmail = localStorage.getItem("email");
-    if (storedEmail) setEmail(storedEmail);
-  }, []);
+  const token = localStorage.getItem("jwt");
+  if (token) {
+    const decoded = decodeJWT(token);
+    const userEmail = decoded?.sub; // This will be harikrishnakharikrishnak42@gmail.com
+    
+    if (userEmail) {
+      setEmail(userEmail);
+      console.log("Correct email from JWT:", userEmail);
+    }
+  }
+}, []);
 
 
   useEffect(() => {
@@ -81,7 +100,7 @@ export default function TeamMemberDashboard() {
       const token = localStorage.getItem("jwt");
       console.log(token);
 
-      console.log(email);
+      console.log("Manager email" , email);
       const response = await API.post(
         "/member/email",
         { email },
@@ -94,8 +113,10 @@ export default function TeamMemberDashboard() {
       );
       const data = response.data;
       setProfile(data);
+      localStorage.setItem("email" , email) ;
       setNotifications(data.notifications);
       localStorage.setItem("userProfile", JSON.stringify(data));
+      localStorage.setItem("userName" , data.username); ;
       console.log("Member profile data:", data);
 
     } catch (error) {
@@ -130,7 +151,7 @@ export default function TeamMemberDashboard() {
     }
   };
 
-  if (loading) return <PageLoader />;
+  if (loading) return <LoadingSpinner />;
 
   const currentProjects = projects.filter(p => p.status !== 'COMPLETED');
   const completedProjects = projects.filter(p => p.status === 'COMPLETED');
@@ -233,6 +254,12 @@ export default function TeamMemberDashboard() {
                         <p className="text-gray-600 text-sm">
                           {project.description.split(" ").slice(0, 20).join(" ")}...
                         </p>
+                        <div className="text-sm text-gray-500 mt-1">
+                          Managed by:{' '}
+                          <span className="font-medium text-gray-700">
+                            {project.managerUserName || '—'}
+                          </span>
+                        </div>
                         <div className="flex items-center justify-between text-sm text-gray-500">
                           <div className="flex items-center space-x-1">
                             <Calendar className="w-4 h-4" />

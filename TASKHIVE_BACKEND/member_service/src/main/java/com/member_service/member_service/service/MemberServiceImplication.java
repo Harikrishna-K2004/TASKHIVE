@@ -1,9 +1,9 @@
 package com.member_service.member_service.service;
 
-import com.member_service.member_service.dto.NotificationDto;
 import com.member_service.member_service.dto.ProjectDto;
 import com.member_service.member_service.dto.UserDto;
 import com.member_service.member_service.entity.Member;
+import com.member_service.member_service.entity.Notification;
 import com.member_service.member_service.repository.MemberRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.SimpleMailMessage;
@@ -108,7 +108,12 @@ public class MemberServiceImplication implements MemberService {
                 member.setNotifications(new ArrayList<>());
             }
 
-            member.getNotifications().add(new NotificationDto(subject, message, LocalDateTime.now()));
+            Notification notification = new Notification() ;
+            notification.setSubject(subject);
+            notification.setMessage(message);
+            notification.setTime(LocalDateTime.now());
+
+            member.getNotifications().add(notification);
             memberRepository.save(member);
         }
     }
@@ -128,4 +133,27 @@ public class MemberServiceImplication implements MemberService {
         member.setSkills(skills);
         return memberRepository.save(member) ;
     }
+
+    @Override
+    public void clearAllNotification(String email) {
+        Member member = memberRepository.findByEmail(email).orElseThrow(
+                () -> new RuntimeException("User not found with email : " + email)) ;
+        member.getNotifications().clear();
+    }
+
+    @Override
+    @Transactional
+    public void clearNotificationById(String email, Long id) {
+        Member member = memberRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found with email : " + email));
+
+        Notification toRemove = member.getNotifications().stream()
+                .filter(n -> n.getId().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Notification not found with id : " + id));
+
+        member.getNotifications().remove(toRemove);
+        memberRepository.save(member);
+    }
+
 }

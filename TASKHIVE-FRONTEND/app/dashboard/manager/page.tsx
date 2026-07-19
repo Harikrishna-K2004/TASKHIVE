@@ -23,10 +23,21 @@ import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import { CreateProjectDialog } from '@/components/dashboard/CreateProjectDialog';
 import EditProjectModal from '@/components/dashboard/EditProjectModal';
 import { NotificationPanel } from '@/components/dashboard/NotificationPanel';
-import { PageLoader } from '@/components/ui/loading-spinner';
+import LoadingSpinner from '@/components/ui/loading-spinner';
 import API from '@/lib/utils/axiosConfig';
 import Link from 'next/link';
 import { toast } from 'sonner';
+
+function decodeJWT(token: string): any {
+  try {
+    const payload = token.split(".")[1];
+    const decoded = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+    return JSON.parse(decoded);
+  } catch (e) {
+    console.error("Invalid JWT:", e);
+    return null;
+  }
+}
 
 export default function ProjectsListPage() {
   const [loading, setLoading] = useState(true);
@@ -50,9 +61,16 @@ export default function ProjectsListPage() {
   const [showEditModal, setShowEditModal] = useState(false);
 
   useEffect(() => {
-    const storedEmail = localStorage.getItem('email');
-    if (storedEmail) setEmail(storedEmail);
-  }, []);
+  const token = localStorage.getItem("jwt");
+  if (token) {
+    const decoded = decodeJWT(token);
+    const userEmail = decoded?.sub;
+    if (userEmail) {
+      setEmail(userEmail);
+      console.log("Correct email from JWT:", userEmail);
+    }
+  }
+}, []);
 
   useEffect(() => {
     if (projects.length > 0) computeStats();
@@ -74,6 +92,7 @@ export default function ProjectsListPage() {
       const response = await API.post("/manager/email", { email }, { headers: { Authorization: `Bearer ${token}` } });
       setProfile(response.data);
       localStorage.setItem("userProfile", JSON.stringify(response.data));
+      localStorage.setItem("userName", JSON.stringify(response.data.username));
       setNotifications(response.data.notifications || []);
     } catch (err) {
       console.error("Failed to fetch profile:", err);
@@ -105,6 +124,7 @@ export default function ProjectsListPage() {
         endDate: projectData.endDate,
         status: projectData.status,
         manager: projectData.manager,
+        managerUserName: projectData.managerUserName,
         members: [],
         completedTaskCount: 0,
         tasks: [],
@@ -169,7 +189,7 @@ export default function ProjectsListPage() {
     toast.success("Project updated");
   };
 
-  if (loading) return <PageLoader />;
+  if (loading) return <LoadingSpinner />;
 
   const currentProjects = projects.filter(p => p.status !== 'COMPLETED');
   const completedProjects = projects.filter(p => p.status === 'COMPLETED');
