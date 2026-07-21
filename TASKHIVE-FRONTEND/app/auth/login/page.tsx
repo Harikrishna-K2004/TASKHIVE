@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -73,12 +73,14 @@ export default function LoginPage() {
   };
 
   // Pre-fill email from localStorage if available
-  useState(() => {
-    const savedEmail = localStorage.getItem('login_email');
-    if (savedEmail) {
-      setFormData(prev => ({ ...prev, email: savedEmail }));
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const savedEmail = localStorage.getItem('login_email');
+      if (savedEmail) {
+        setFormData(prev => ({ ...prev, email: savedEmail }));
+      }
     }
-  });
+  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-white via-blue-50 to-purple-50 flex items-center justify-center p-4">

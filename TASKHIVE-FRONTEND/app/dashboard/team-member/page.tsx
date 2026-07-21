@@ -14,6 +14,30 @@ import UpdateSkill from '@/components/dashboard/UpdateSkill';
 import Link from 'next/link';
 import API from '@/lib/utils/axiosConfig';
 
+type ProjectTask = {
+  status: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED';
+};
+
+type Project = {
+  id: number | string;
+  projectName: string;
+  description: string;
+  status: string;
+  endDate?: string;
+  completedDate: string;
+  managerUserName?: string;
+  members: string[];
+  completedTaskCount: number;
+  tasks: ProjectTask[];
+};
+
+type AppNotification = {
+  id: number;
+  subject: string;
+  message: string;
+  time: string;
+};
+
 function decodeJWT(token: string): any {
   try {
     const payload = token.split(".")[1];
@@ -27,11 +51,11 @@ function decodeJWT(token: string): any {
 
 export default function TeamMemberDashboard() {
   const [loading, setLoading] = useState(true);
-  const [projects, setProjects] = useState([]);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [profile , setProfile] = useState(null);
   const [selectedProject, setSelectedProject] = useState(null);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [activeTab, setActiveTab] = useState('current');
   const [email, setEmail] = useState('');
   const [skills, setSkills] = useState<string[]>([]);
@@ -157,11 +181,7 @@ export default function TeamMemberDashboard() {
   const completedProjects = projects.filter(p => p.status === 'COMPLETED');
 
   return (
-    <DashboardLayout
-      title="Team Member Dashboard"
-      user={{ username: profile?.username || "User", role: 'team-member' }}
-      onNotificationClick={() => setShowNotifications(true)}
-    >
+    <DashboardLayout onNotificationClick={() => setShowNotifications(true)}>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}

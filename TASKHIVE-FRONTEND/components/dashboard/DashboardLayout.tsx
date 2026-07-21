@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Bell, Target, LogOut, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import SessionExpiryHandler from "./SessionExpiryHandler";
 import { useAuth } from "@/lib/context/AuthContext";
 import {
@@ -25,7 +26,13 @@ interface DashboardLayoutProps {
 export function DashboardLayout({ children, onNotificationClick }: DashboardLayoutProps) {
   const router = useRouter();
   const { isLoggedIn, user, role, logout } = useAuth();
-  const username = localStorage.getItem("username") || "";
+  const [username, setUsername] = useState("");
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setUsername(localStorage.getItem("username") || "");
+    }
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -86,7 +93,7 @@ export function DashboardLayout({ children, onNotificationClick }: DashboardLayo
                   <Button variant="ghost" className="relative flex items-center p-0">
                     <Avatar className="w-9 h-9">
                       <AvatarFallback className="bg-gradient-to-r from-blue-600 to-purple-600 text-white">
-                        {user.username.charAt(0).toUpperCase()}
+                        {user.username?.charAt(0).toUpperCase() ?? "U"}
                       </AvatarFallback>
                     </Avatar>
                   </Button>
