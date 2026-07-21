@@ -1,0 +1,83 @@
+version: "3.9"
+
+services:
+
+  eureka-server:
+    image: taskhive-eureka
+    container_name: taskhive-eureka
+    ports:
+      - "8761:8761"
+    restart: unless-stopped
+
+  api-gateway:
+    image: taskhive-api-gateway
+    container_name: taskhive-api-gateway
+    ports:
+      - "8000:8000"
+    depends_on:
+      - eureka-server
+    restart: unless-stopped
+
+  auth-service:
+    image: taskhive-auth
+    container_name: taskhive-auth
+    ports:
+      - "9000:9000"
+    depends_on:
+      - eureka-server
+      - api-gateway
+    restart: unless-stopped
+
+  member-service:
+    image: taskhive-member
+    container_name: taskhive-member
+    ports:
+      - "8081:8081"
+    depends_on:
+      - eureka-server
+    restart: unless-stopped
+
+  manager-service:
+    image: taskhive-manager
+    container_name: taskhive-manager
+    ports:
+      - "8082:8082"
+    depends_on:
+      - eureka-server
+    restart: unless-stopped
+
+  project-service:
+    image: taskhive-project
+    container_name: taskhive-project
+    ports:
+      - "8083:8083"
+    depends_on:
+      - eureka-server
+    restart: unless-stopped
+
+  chat-service:
+    image: taskhive-chat
+    container_name: taskhive-chat
+    ports:
+      - "8084:8084"
+    depends_on:
+      - eureka-server
+    restart: unless-stopped
+
+  email-service:
+    image: taskhive-email
+    container_name: taskhive-email
+    ports:
+      - "8090:8090"
+    depends_on:
+      - eureka-server
+    restart: unless-stopped
+
+  frontend:
+    image: taskhive-frontend
+    container_name: taskhive-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api-gateway
+    restart: unless-stopped

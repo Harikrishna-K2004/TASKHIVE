@@ -29,9 +29,15 @@ export default function TaskMembersStatusModal({
   const [activeTab, setActiveTab] = useState<'COMPLETED' | 'IN_PROGRESS' | 'PENDING'>('COMPLETED');
   const [chatOpen, setChatOpen] = useState(false);
   const [chatPeer, setChatPeer] = useState<string | null>(null);
-  const currentUserEmail = localStorage.getItem("email");
+  const [currentUserEmail, setCurrentUserEmail] = useState<string | null>(null);
   const router = useRouter();
   const { isLoggedIn, user } = useAuth();
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setCurrentUserEmail(localStorage.getItem("email"));
+    }
+  }, []);
 
   const getAuthToken = useCallback(() => {
     return typeof window !== 'undefined' ? localStorage.getItem('token') : null;
@@ -51,6 +57,12 @@ export default function TaskMembersStatusModal({
     if (isOpen) window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, chatOpen, onClose]);
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      router.push('/login');
+    }
+  }, [isLoggedIn, router]);
 
   if (!isOpen || !task) return null;
 
@@ -96,9 +108,7 @@ export default function TaskMembersStatusModal({
   };
 
 
-  if (!isLoggedIn) {
-    return router.push('/login');
-  }
+  if (!isLoggedIn) return null;
 
   const renderList = (list: typeof members) => {
     if (list.length === 0)

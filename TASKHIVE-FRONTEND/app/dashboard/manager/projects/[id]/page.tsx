@@ -33,6 +33,8 @@ type Member = {
 
 export default function ProjectDetails() {
   const { id } = useParams();
+  const routeProjectId = Array.isArray(id) ? id[0] : id;
+  const projectId = Number(routeProjectId);
   const router = useRouter();
   const [project, setProject] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
@@ -163,10 +165,7 @@ export default function ProjectDetails() {
   );
 
   return (
-    <DashboardLayout
-      user={{ username: profile?.username, email: profile?.email, role: 'manager' }}
-      onNotificationClick={() => setShowNotifications(true)}
-    >
+    <DashboardLayout onNotificationClick={() => setShowNotifications(true)}>
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="space-y-6">
         <div className="flex items-center justify-between gap-4 sticky top-0 z-50 bg-white border-b p-4">
           <div className="flex items-center gap-3">
@@ -302,7 +301,7 @@ export default function ProjectDetails() {
         notifications={profile?.notifications}
       />
       <MemberListModal
-        projectId={id}
+        projectId={projectId}
         role='MANAGER'
         managerEmail={profile?.email}
         isOpen={isModalOpen}
@@ -312,7 +311,7 @@ export default function ProjectDetails() {
       <AddMemberModal
         isOpen={showAddMember}
         onClose={() => setShowAddMember(false)}
-        projectId={id}
+        projectId={routeProjectId}
         onAdded={(newMember) =>
           setProject((p: any) => ({
             ...p,
@@ -325,7 +324,7 @@ export default function ProjectDetails() {
       <AddTaskModal
           isOpen={showAddTask}
           onClose={() => setShowAddTask(false)}
-          projectId={id}
+          projectId={projectId}
           onCreated={(updatedProject) => setProject(updatedProject)}
         />
 
@@ -333,7 +332,7 @@ export default function ProjectDetails() {
       <EditTaskModal
         isOpen={!!editingTaskId}
         task={project?.tasks.find((t: any) => t.id === editingTaskId)}
-        projectId={id}
+        projectId={projectId}
         onClose={() => setEditingTaskId(null)}
         onUpdated={(updatedProject) => setProject(updatedProject)}
       />

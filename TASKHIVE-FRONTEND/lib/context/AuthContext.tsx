@@ -7,6 +7,12 @@ type UserProfile = {
   username?: string;
   email?: string;
   role: string;
+  notifications?: Array<{
+    id: number;
+    subject: string;
+    message: string;
+    time: string;
+  }>;
 };
 
 type AuthContextType = {

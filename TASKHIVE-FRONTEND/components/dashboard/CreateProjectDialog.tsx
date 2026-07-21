@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +23,14 @@ export function CreateProjectDialog({ isOpen, onClose, onSubmit }: CreateProject
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [managerInfo, setManagerInfo] = useState<{ email: string; userName: string } | null>(null);
+
+  useEffect(() => {
+    const storedManagerInfo = localStorage.getItem('managerInfo');
+    if (storedManagerInfo) {
+      setManagerInfo(JSON.parse(storedManagerInfo));
+    }
+  }, []);
 
   const resetForm = () => {
     setFormData({ title: '', description: '', dueDate: '' });
@@ -39,20 +47,22 @@ export function CreateProjectDialog({ isOpen, onClose, onSubmit }: CreateProject
       return;
     }
 
+    if (!managerInfo) {
+      toast.error('Manager information not available. Please refresh the page.');
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
-      const managerEmail = localStorage.getItem('email') || '';
-      const managerUserName = localStorage.getItem('userName') || '';
-
       const projectData = {
         projectName: title,
         description,
         endDate: formData.dueDate || null,
         startDate: new Date().toISOString(),
         status: 'PENDING',
-        manager: managerEmail,
-        managerUserName: managerUserName,
+        manager: managerInfo.email,
+        managerUserName: managerInfo.userName,
         members: [],
         tasks: [],
       };
@@ -151,7 +161,7 @@ export function CreateProjectDialog({ isOpen, onClose, onSubmit }: CreateProject
 
                 <div className="flex items-center justify-between gap-4">
                   <div className="text-sm text-black/60">
-                    <div>Manager: <span className="text-black/80">{localStorage.getItem('email') || 'You'}</span></div>
+                    <div>Manager: <span className="text-black/80">{managerInfo?.email || 'Loading...'}</span></div>
                   </div>
 
                   <div className="flex items-center gap-3">

@@ -20,6 +20,7 @@ import ChatPanel from '@/components/dashboard/ChatPanel';
 
 export default function ProjectDetails() {
     const { id } = useParams();
+    const projectId = Number(Array.isArray(id) ? id[0] : id);
     const router = useRouter();
     const [project, setProject] = useState<any | null>(null);
     const [loading, setLoading] = useState(true);
@@ -154,10 +155,7 @@ export default function ProjectDetails() {
     );
 
     return (
-        <DashboardLayout
-            user={{ username: profile?.username, email: profile?.email, role: 'Member' }}
-            onNotificationClick={() => setShowNotifications(true)}
-        >
+        <DashboardLayout onNotificationClick={() => setShowNotifications(true)}>
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="space-y-6">
                 <div className="sticky top-0 z-50 bg-white border-b">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -397,7 +395,7 @@ export default function ProjectDetails() {
             />
 
             <MemberListModal
-                projectId={id}
+                projectId={projectId}
                 role="MEMBER"
                 managerEmail={profile?.email}
                 isOpen={isModalOpen}
