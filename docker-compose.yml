@@ -1,17 +1,13 @@
-version: "3.9"
-
 services:
 
   eureka-server:
-    image: taskhive-eureka
-    container_name: taskhive-eureka
+    image: optimusprime555/taskhive-eureka:latest
     ports:
       - "8761:8761"
     restart: unless-stopped
 
   api-gateway:
-    image: taskhive-api-gateway
-    container_name: taskhive-api-gateway
+    image: optimusprime555/taskhive-api-gateway:latest
     ports:
       - "8000:8000"
     depends_on:
@@ -19,8 +15,7 @@ services:
     restart: unless-stopped
 
   auth-service:
-    image: taskhive-auth
-    container_name: taskhive-auth
+    image: optimusprime555/taskhive-auth:latest
     ports:
       - "9000:9000"
     depends_on:
@@ -29,8 +24,7 @@ services:
     restart: unless-stopped
 
   member-service:
-    image: taskhive-member
-    container_name: taskhive-member
+    image: optimusprime555/taskhive-member:latest
     ports:
       - "8081:8081"
     depends_on:
@@ -38,8 +32,7 @@ services:
     restart: unless-stopped
 
   manager-service:
-    image: taskhive-manager
-    container_name: taskhive-manager
+    image: optimusprime555/taskhive-manager:latest
     ports:
       - "8082:8082"
     depends_on:
@@ -47,8 +40,7 @@ services:
     restart: unless-stopped
 
   project-service:
-    image: taskhive-project
-    container_name: taskhive-project
+    image: optimusprime555/taskhive-project:latest
     ports:
       - "8083:8083"
     depends_on:
@@ -56,8 +48,7 @@ services:
     restart: unless-stopped
 
   chat-service:
-    image: taskhive-chat
-    container_name: taskhive-chat
+    image: optimusprime555/taskhive-chat:latest
     ports:
       - "8084:8084"
     depends_on:
@@ -65,8 +56,7 @@ services:
     restart: unless-stopped
 
   email-service:
-    image: taskhive-email
-    container_name: taskhive-email
+    image: optimusprime555/taskhive-email:latest
     ports:
       - "8090:8090"
     depends_on:
@@ -74,8 +64,7 @@ services:
     restart: unless-stopped
 
   frontend:
-    image: taskhive-frontend
-    container_name: taskhive-frontend
+    image: optimusprime555/taskhive-frontend:latest
     ports:
       - "3000:3000"
     depends_on:
