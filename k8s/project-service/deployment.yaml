@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: project-service
+  namespace: taskhive
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: project-service
+
+  template:
+    metadata:
+      labels:
+        app: project-service
+
+    spec:
+      containers:
+        - name: project-service
+          image: optimusprime555/taskhive-project:latest
+
+          ports:
+            - containerPort: 8083

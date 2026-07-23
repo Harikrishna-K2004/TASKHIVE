@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: manager-service
+  namespace: taskhive
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: manager-service
+
+  template:
+    metadata:
+      labels:
+        app: manager-service
+
+    spec:
+      containers:
+        - name: manager-service
+          image: optimusprime555/taskhive-manager:latest
+
+          ports:
+            - containerPort: 8082
